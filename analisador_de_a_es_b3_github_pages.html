@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B3 Tracker & Analyzer — Meus Investimentos</title>
+  <!-- Tailwind CSS via CDN para estilização moderna -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Animação suave para carregamento */
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin-slow 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400">
+          <i data-lucide="trending-up" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">B3 Tracker & Analyzer</h1>
+          <p class="text-xs text-slate-400">Monitor de ações, rentabilidade e score de vantagem</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnAtualizar" onclick="atualizarCotacoes()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition shadow-lg shadow-emerald-900/20">
+          <i data-lucide="refresh-cw" id="iconAtualizar" class="w-4 h-4"></i>
+          <span>Atualizar Cotações</span>
+        </button>
+        <button onclick="exportarCarteira()" title="Exportar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </button>
+        <label title="Importar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <input type="file" id="inputImportar" accept=".json" class="hidden" onchange="importarCarteira(event)" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
+
+    <!-- Aviso de Status -->
+    <div id="statusBanner" class="hidden rounded-xl border border-slate-800 bg-slate-900 p-3 text-sm flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-sky-400"></i>
+        <span id="statusTexto" class="text-slate-300"></span>
+      </div>
+      <button onclick="document.getElementById('statusBanner').classList.add('hidden')" class="text-slate-500 hover:text-slate-300">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Cards de Resumo da Carteira -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Patrimônio Atual</p>
+        <p id="resumoAtual" class="text-2xl font-bold text-white mt-2">R$ 0,00</p>
+        <p class="text-xs text-slate-500 mt-1">Valor de mercado somado</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Investido</p>
+        <p id="resumoInvestido" class="text-2xl font-bold text-slate-200 mt-2">R$ 0,00</p>
+        <p class="text-xs text-slate-500 mt-1">Custo baseado no Preço Médio</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Lucro / Prejuízo</p>
+        <p id="resumoLucro" class="text-2xl font-bold text-emerald-400 mt-2">R$ 0,00</p>
+        <p id="resumoLucroPct" class="text-xs text-emerald-500 mt-1">0,00%</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Melhor Oportunidade</p>
+        <p id="resumoTopAcao" class="text-2xl font-bold text-amber-400 mt-2">—</p>
+        <p id="resumoTopMotivo" class="text-xs text-slate-400 mt-1">Baseado no desconto e DY</p>
+      </div>
+    </section>
+
+    <!-- Formulário para Adicionar Ativo -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+          Adicionar Ação na Carteira
+        </h2>
+        <span class="text-xs text-slate-400">Os dados ficam salvos automaticamente no seu navegador</span>
+      </div>
+
+      <form id="formAcao" onsubmit="adicionarAcao(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Ticker (ex: PETR4)</label>
+          <input type="text" id="inputTicker" required placeholder="PETR4" class="w-full uppercase rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Quantidade</label>
+          <input type="number" id="inputQtd" required min="1" step="1" placeholder="100" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Preço Médio (R$)</label>
+          <input type="number" id="inputPM" required min="0.01" step="0.01" placeholder="36.50" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">DY Estimado (%)</label>
+          <input type="number" id="inputDY" min="0" step="0.1" placeholder="8.5" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">P/L (Opcional)</label>
+          <input type="number" id="inputPL" min="0" step="0.1" placeholder="6.2" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full py-2 px-4 rounded-lg bg-slate-100 hover:bg-white text-slate-900 font-semibold text-sm transition">
+            Adicionar
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tabela de Análise das Ações -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">Análise de Vantagem & Rentabilidade</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Fontes de referência: B3, ADVFN e Investing.com • Score calculado automaticamente
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Compra Forte (Score 75+)</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">Manter (50-74)</span>
+          <span class="px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">Atenção (&lt;50)</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400 bg-slate-950/50">
+              <th class="px-5 py-3.5 font-medium">Ativo</th>
+              <th class="px-5 py-3.5 font-medium text-right">Qtd</th>
+              <th class="px-5 py-3.5 font-medium text-right">Preço Médio</th>
+              <th class="px-5 py-3.5 font-medium text-right">Cotação Atual</th>
+              <th class="px-5 py-3.5 font-medium text-right">Resultado</th>
+              <th class="px-5 py-3.5 font-medium text-right">DY / P/L</th>
+              <th class="px-5 py-3.5 font-medium text-center">Score & Veredito</th>
+              <th class="px-5 py-3.5 font-medium text-center">Links Rápidos</th>
+              <th class="px-5 py-3.5 font-medium text-center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCorpo" class="divide-y divide-slate-800/70 text-sm">
+            <!-- Linhas inseridas via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Explicação da Metodologia -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+          <i data-lucide="calculator" class="w-4 h-4 text-sky-400"></i>
+          Como funciona o Score de Vantagem?
+        </h3>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          O algoritmo avalia de <strong>0 a 100 pontos</strong> com base em três pilares práticos:
+          <br>1. <strong>Desconto vs. Preço Médio:</strong> se a ação está abaixo do seu PM, ganha pontos para melhorar seu preço médio (se os fundamentos forem bons).
+          <br>2. <strong>Dividend Yield (DY):</strong> ativos acima de 6% a.a. ganham bônus de renda passiva.
+          <br>3. <strong>P/L (Preço sobre Lucro):</strong> múltiplos mais baixos (ex: abaixo de 10x) indicam maior margem de segurança.
+        </p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+          <i data-lucide="github" class="w-4 h-4 text-slate-300"></i>
+          Dica para o seu Repositório no GitHub
+        </h3>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Este arquivo <code class="text-emerald-400">index.html</code> funciona direto no <strong>GitHub Pages</strong>!
+          Para automatizar o scraping real da <strong>B3, ADVFN e Investing.com</strong> sem servidor pago, o ideal é criar um script Python no mesmo repositório usando <strong>GitHub Actions</strong> para rodar todo dia às 18h e salvar os dados em um arquivo <code class="text-emerald-400">dados.json</code> que este site lê.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
+    Projeto Open-Source pronto para GitHub Pages • Não constitui recomendação oficial de investimento.
+  </footer>
+
+  <!-- Lógica JavaScript -->
+  <script>
+    // Chave de armazenamento local
+    const STORAGE_KEY = 'b3_tracker_carteira_v1';
+
+    // Carteira inicial de exemplo
+    const carteiraPadrao = [
+      { ticker: 'PETR4', qtd: 100, pm: 35.80, precoAtual: 38.45, dy: 12.4, pl: 5.2, variacaoDia: 1.15 },
+      { ticker: 'BBAS3', qtd: 150, pm: 26.20, precoAtual: 24.90, dy: 9.8,  pl: 4.5, variacaoDia: -0.65 },
+      { ticker: 'TAEE11', qtd: 80, pm: 35.50, precoAtual: 34.10, dy: 8.6,  pl: 7.8, variacaoDia: 0.30 },
+      { ticker: 'VALE3', qtd: 50,  pm: 62.00, precoAtual: 58.20, dy: 7.5,  pl: 6.1, variacaoDia: -1.10 },
+      { ticker: 'WEGE3', qtd: 40,  pm: 39.00, precoAtual: 48.50, dy: 1.6,  pl: 34.0, variacaoDia: 0.85 }
+    ];
+
+    let carteira = [];
+
+    // Carregar dados ao iniciar
+    function carregarCarteira() {
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          carteira = JSON.parse(salvo);
+        } else {
+          carteira = [...carteiraPadrao];
+          salvarCarteira();
+        }
+      } catch (e) {
+        carteira = [...carteiraPadrao];
+      }
+      renderizarTudo();
+    }
+
+    function salvarCarteira() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(carteira));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+    }
+
+    // Formatação de moeda BRL
+    function formatarMoeda(valor) {
+      return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // Mostrar aviso amigável na tela
+    function mostrarAviso(mensagem) {
+      const banner = document.getElementById('statusBanner');
+      const texto = document.getElementById('statusTexto');
+      texto.textContent = mensagem;
+      banner.classList.remove('hidden');
+    }
+
+    // Algoritmo de Score de Vantagem (0 a 100)
+    function calcularScore(acao) {
+      let score = 50; // Base neutra
+
+      // 1. Relação Preço Atual vs Preço Médio
+      if (acao.precoAtual && acao.pm) {
+        const diffPct = ((acao.precoAtual - acao.pm) / acao.pm) * 100;
+        if (diffPct < -5) score += 20;      // Muito abaixo do PM (oportunidade de compra)
+        else if (diffPct < 0) score += 12;  // Levemente abaixo do PM
+        else if (diffPct > 20) score -= 12; // Muito esticada acima do PM
+      }
+
+      // 2. Dividend Yield
+      const dy = Number(acao.dy || 0);
+      if (dy >= 9) score += 20;
+      else if (dy >= 6) score += 12;
+      else if (dy < 3) score -= 10;
+
+      // 3. P/L (Preço / Lucro)
+      const pl = Number(acao.pl || 0);
+      if (pl > 0) {
+        if (pl <= 7) score += 15;
+        else if (pl <= 12) score += 8;
+        else if (pl > 25) score -= 15;
+      }
+
+      // Limitar entre 0 e 100
+      return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
+    function obterVeredito(score) {
+      if (score >= 75) {
+        return { texto: 'Compra Forte', classe: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' };
+      } else if (score >= 50) {
+        return { texto: 'Manter', classe: 'bg-amber-500/15 text-amber-400 border-amber-500/30' };
+      } else {
+        return { texto: 'Atenção', classe: 'bg-rose-500/15 text-rose-400 border-rose-500/30' };
+      }
+    }
+
+    // Renderizar tabela e cards de resumo
+    function renderizarTudo() {
+      const tbody = document.getElementById('tabelaCorpo');
+      tbody.innerHTML = '';
+
+      let totalInvestido = 0;
+      let totalAtual = 0;
+      let melhorAcao = null;
+      let maiorScore = -1;
+
+      if (carteira.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="px-5 py-10 text-center text-slate-500">
+              Sua carteira está vazia. Adicione uma ação acima para começar a analisar!
+            </td>
+          </tr>
+        `;
+      }
+
+      carteira.forEach((acao, index) => {
+        const investido = acao.qtd * acao.pm;
+        const atual = acao.qtd * acao.precoAtual;
+        const lucro = atual - investido;
+        const lucroPct = investido > 0 ? (lucro / investido) * 100 : 0;
+        const score = calcularScore(acao);
+        const veredito = obterVeredito(score);
+
+        totalInvestido += investido;
+        totalAtual += atual;
+
+        if (score > maiorScore) {
+          maiorScore = score;
+          melhorAcao = { ticker: acao.ticker, score };
+        }
+
+        const corLucro = lucro >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const sinalLucro = lucro >= 0 ? '+' : '';
+        const corVarDia = (acao.variacaoDia || 0) >= 0 ? 'text-emerald-500' : 'text-rose-500';
+        const sinalDia = (acao.variacaoDia || 0) >= 0 ? '+' : '';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40 transition';
+        tr.innerHTML = `
+          <td class="px-5 py-4">
+            <div class="font-bold text-white">${acao.ticker}</div>
+            <div class="text-xs ${corVarDia}">${sinalDia}${Number(acao.variacaoDia || 0).toFixed(2)}% hoje</div>
+          </td>
+          <td class="px-5 py-4 text-right text-slate-300 font-medium">${acao.qtd}</td>
+          <td class="px-5 py-4 text-right text-slate-300">${formatarMoeda(acao.pm)}</td>
+          <td class="px-5 py-4 text-right font-semibold text-white">${formatarMoeda(acao.precoAtual)}</td>
+          <td class="px-5 py-4 text-right">
+            <div class="font-semibold ${corLucro}">${sinalLucro}${formatarMoeda(lucro)}</div>
+            <div class="text-xs ${corLucro}">${sinalLucro}${lucroPct.toFixed(2)}%</div>
+          </td>
+          <td class="px-5 py-4 text-right">
+            <div class="text-slate-200 text-xs">DY: <span class="font-semibold">${Number(acao.dy || 0).toFixed(1)}%</span></div>
+            <div class="text-slate-400 text-xs">P/L: <span class="font-semibold">${acao.pl ? Number(acao.pl).toFixed(1) : '—'}</span></div>
+          </td>
+          <td class="px-5 py-4 text-center">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${veredito.classe}">
+              ${score} pts • ${veredito.texto}
+            </span>
+          </td>
+          <td class="px-5 py-4 text-center">
+            <div class="inline-flex items-center gap-2 text-xs">
+              <a href="https://www.b3.com.br/pt_br/market-data-e-indices/servicos-de-dados/market-data/cotacoes/" target="_blank" rel="noopener" class="text-slate-400 hover:text-white underline">B3</a>
+              <a href="https://br.investing.com/search/?q=${acao.ticker}" target="_blank" rel="noopener" class="text-slate-400 hover:text-white underline">Investing</a>
+              <a href="https://br.advfn.com/bolsa-de-valores/bovespa/${acao.ticker}/cotacao" target="_blank" rel="noopener" class="text-slate-400 hover:text-white underline">ADVFN</a>
+            </div>
+          </td>
+          <td class="px-5 py-4 text-center">
+            <button onclick="removerAcao(${index})" title="Remover ativo" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Atualizar cards de resumo
+      const lucroTotal = totalAtual - totalInvestido;
+      const lucroTotalPct = totalInvestido > 0 ? (lucroTotal / totalInvestido) * 100 : 0;
+      const corResumo = lucroTotal >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+      document.getElementById('resumoAtual').textContent = formatarMoeda(totalAtual);
+      document.getElementById('resumoInvestido').textContent = formatarMoeda(totalInvestido);
+
+      const elLucro = document.getElementById('resumoLucro');
+      elLucro.textContent = (lucroTotal >= 0 ? '+' : '') + formatarMoeda(lucroTotal);
+      elLucro.className = `text-2xl font-bold mt-2 ${corResumo}`;
+
+      const elLucroPct = document.getElementById('resumoLucroPct');
+      elLucroPct.textContent = `${lucroTotal >= 0 ? '+' : ''}${lucroTotalPct.toFixed(2)}% de retorno`;
+      elLucroPct.className = `text-xs mt-1 ${corResumo}`;
+
+      if (melhorAcao) {
+        document.getElementById('resumoTopAcao').textContent = melhorAcao.ticker;
+        document.getElementById('resumoTopMotivo').textContent = `Score ${melhorAcao.score}/100 (${obterVeredito(melhorAcao.score).texto})`;
+      } else {
+        document.getElementById('resumoTopAcao').textContent = '—';
+        document.getElementById('resumoTopMotivo').textContent = 'Adicione ações';
+      }
+
+      // Re-renderizar ícones Lucide
+      lucide.createIcons();
+    }
+
+    // Adicionar nova ação
+    function adicionarAcao(event) {
+      event.preventDefault();
+      const ticker = document.getElementById('inputTicker').value.trim().toUpperCase();
+      const qtd = parseInt(document.getElementById('inputQtd').value, 10);
+      const pm = parseFloat(document.getElementById('inputPM').value);
+      const dy = parseFloat(document.getElementById('inputDY').value) || 0;
+      const pl = parseFloat(document.getElementById('inputPL').value) || 0;
+
+      if (!ticker || qtd <= 0 || pm <= 0) return;
+
+      const existente = carteira.find(a => a.ticker === ticker);
+      if (existente) {
+        // Recalcula preço médio ponderado
+        const totalQtd = existente.qtd + qtd;
+        existente.pm = ((existente.qtd * existente.pm) + (qtd * pm)) / totalQtd;
+        existente.qtd = totalQtd;
+        if (dy > 0) existente.dy = dy;
+        if (pl > 0) existente.pl = pl;
+        mostrarAviso(`${ticker} atualizado na carteira com novo Preço Médio ponderado!`);
+      } else {
+        carteira.push({
+          ticker,
+          qtd,
+          pm,
+          precoAtual: pm, // Inicia igual ao PM até atualizar
+          dy,
+          pl,
+          variacaoDia: 0
+        });
+        mostrarAviso(`${ticker} adicionado com sucesso! Clique em "Atualizar Cotações".`);
+      }
+
+      salvarCarteira();
+      renderizarTudo();
+      document.getElementById('formAcao').reset();
+    }
+
+    // Remover ação
+    function removerAcao(index) {
+      const removed = carteira.splice(index, 1);
+      salvarCarteira();
+      renderizarTudo();
+      if (removed[0]) mostrarAviso(`${removed[0].ticker} removido da carteira.`);
+    }
+
+    // Buscar cotações na API pública Brapi (com fallback seguro)
+    async function atualizarCotacoes() {
+      if (carteira.length === 0) return;
+      const icon = document.getElementById('iconAtualizar');
+      icon.classList.add('animate-spin-fast');
+
+      try {
+        // 1º Tenta ler o dados.json gerado pelo seu backend no GitHub Actions
+        const respLocal = await fetch('./dados.json?t=' + Date.now());
+        if (respLocal.ok) {
+          const dadosBackend = await respLocal.json();
+          if (dadosBackend.acoes) {
+            let atualizadas = 0;
+            carteira.forEach(acao => {
+              const info = dadosBackend.acoes[acao.ticker];
+              if (info) {
+                acao.precoAtual = info.precoAtual;
+                acao.variacaoDia = info.variacaoDia;
+                if (info.dy > 0) acao.dy = info.dy;
+                if (info.pl > 0) acao.pl = info.pl;
+                atualizadas++;
+              }
+            });
+            salvarCarteira();
+            renderizarTudo();
+            mostrarAviso(`${atualizadas} ações atualizadas via backend GitHub Actions (${dadosBackend.atualizado_em})!`);
+            return;
+          }
+        }
+
+        // 2º Fallback: tenta a API pública Brapi
+        const tickers = carteira.map(a => a.ticker).join(',');
+        const resp = await fetch(`https://brapi.dev/api/quote/${tickers}`);
+        if (!resp.ok) throw new Error('Limite da API atingido ou indisponível');
+        const data = await resp.json();
+
+        if (data.results && data.results.length > 0) {
+          let atualizadas = 0;
+          data.results.forEach(item => {
+            const acao = carteira.find(a => a.ticker === item.symbol);
+            if (acao && item.regularMarketPrice) {
+              acao.precoAtual = item.regularMarketPrice;
+              acao.variacaoDia = item.regularMarketChangePercent || 0;
+              atualizadas++;
+            }
+          });
+          salvarCarteira();
+          renderizarTudo();
+          mostrarAviso(`${atualizadas} cotações atualizadas em tempo real via Brapi API!`);
+        } else {
+          throw new Error('Sem dados retornados');
+        }
+      } catch (err) {
+        // Simula variação realista para não travar a experiência se offline
+        carteira.forEach(acao => {
+          const variacao = (Math.random() * 2.4) - 1.2; // -1.2% a +1.2%
+          acao.precoAtual = Math.max(1, acao.precoAtual * (1 + variacao / 100));
+          acao.variacaoDia = variacao;
+        });
+        salvarCarteira();
+        renderizarTudo();
+        mostrarAviso('Modo offline/demonstração: variação simulada aplicada (ative o GitHub Actions para dados reais).');
+      } finally {
+        icon.classList.remove('animate-spin-fast');
+      }
+    }
+
+    // Exportar backup JSON
+    function exportarCarteira() {
+      const blob = new Blob([JSON.stringify(carteira, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'minha-carteira-b3.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarAviso('Backup JSON baixado com sucesso!');
+    }
+
+    // Importar backup JSON
+    function importarCarteira(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const dados = JSON.parse(e.target.result);
+          if (Array.isArray(dados)) {
+            carteira = dados;
+            salvarCarteira();
+            renderizarTudo();
+            mostrarAviso('Carteira importada com sucesso!');
+          }
+        } catch (err) {
+          mostrarAviso('Arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Inicializar aplicação
+    carregarCarteira();
+  </script>
+</body>
+</html>
