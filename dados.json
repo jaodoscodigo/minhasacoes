@@ -1,47 +1,47 @@
 {
-  "atualizado_em": "23/12/2026 01:30",
+  "atualizado_em": "24/12/2026 01:37",
   "acoes": {
     "PETR4": {
-      "precoAtual": 40.8,
-      "variacaoDia": 0.67,
-      "dy": 9.14,
-      "pl": 3.71
+      "precoAtual": 41.04,
+      "variacaoDia": 0.59,
+      "dy": 8.81,
+      "pl": 3.66
     },
     "BBAS3": {
-      "precoAtual": 14.5,
-      "variacaoDia": -2.88,
-      "dy": 91.0,
-      "pl": 7.51
+      "precoAtual": 14.44,
+      "variacaoDia": -0.41,
+      "dy": 92.0,
+      "pl": 7.48
     },
     "TAEE11": {
-      "precoAtual": 38.87,
-      "variacaoDia": -0.38,
-      "dy": 8.02,
-      "pl": 35.66
+      "precoAtual": 38.96,
+      "variacaoDia": 0.23,
+      "dy": 8.01,
+      "pl": 35.74
     },
     "VALE3": {
-      "precoAtual": 54.94,
-      "variacaoDia": -1.45,
-      "dy": 3.69,
-      "pl": 66.19
+      "precoAtual": 55.1,
+      "variacaoDia": 0.29,
+      "dy": 3.64,
+      "pl": 66.39
     },
     "WEGE3": {
-      "precoAtual": 46.93,
-      "variacaoDia": -1.49,
-      "dy": 3.3,
-      "pl": 31.5
+      "precoAtual": 47.09,
+      "variacaoDia": 0.34,
+      "dy": 84.0,
+      "pl": 31.6
     },
     "ITSA4": {
-      "precoAtual": 12.7,
-      "variacaoDia": -1.47,
-      "dy": 77.0,
-      "pl": 7.51
+      "precoAtual": 12.82,
+      "variacaoDia": 0.94,
+      "dy": 75.0,
+      "pl": 7.59
     },
     "BBSE3": {
-      "precoAtual": 35.82,
-      "variacaoDia": -0.5,
-      "dy": 12.92,
-      "pl": 7.49
+      "precoAtual": 36.26,
+      "variacaoDia": 1.23,
+      "dy": 12.75,
+      "pl": 7.68
     }
   }
 }
