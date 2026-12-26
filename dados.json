@@ -1,11 +1,11 @@
 {
-  "atualizado_em": "25/12/2026 01:29",
+  "atualizado_em": "26/12/2026 01:26",
   "acoes": {
     "PETR4": {
       "precoAtual": 41.04,
       "variacaoDia": 0.59,
       "dy": 11.82,
-      "pl": 3.66
+      "pl": 3.73
     },
     "BBAS3": {
       "precoAtual": 14.44,
@@ -41,7 +41,7 @@
       "precoAtual": 36.26,
       "variacaoDia": 1.23,
       "dy": 12.66,
-      "pl": 7.68
+      "pl": 7.65
     }
   }
 }
